@@ -11,7 +11,7 @@ namespace UltrawideFix;
 public sealed class UltrawideFixPlugin : BaseUnityPlugin
 {
     public const string Guid = "seridescent.unbeatable.ultrawidefix";
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.1";
 
     internal static ConfigEntry<bool> Enabled;
     internal static ManualLogSource Log;
@@ -55,6 +55,18 @@ internal static class UpdateResolutionPatch
             return true; // run the game's original method
 
         var mode = __instance.GetFullScreenMode();
+        // The saved resolution can be larger than the monitor the window is on now
+        // (saved on a 3440x1440 ultrawide, playing on a 2560x1440 screen). The
+        // original's 16:9 cap happened to hide that; without it Unity would
+        // letterbox. In windowed and borderless modes Screen.currentResolution is
+        // the desktop size of the window's monitor, so fit to that. Exclusive
+        // fullscreen changes the display mode itself, so leave it alone.
+        if (mode != FullScreenMode.ExclusiveFullScreen)
+        {
+            var display = Screen.currentResolution;
+            if (resolution.x > display.width || resolution.y > display.height)
+                resolution = new Vector2Int(display.width, display.height);
+        }
         // The original skips SetResolution when Screen.currentResolution (the display
         // mode) already matches. In windowed and borderless modes that is the desktop
         // size, so after one capped run, when Unity restores the 2560x1440 window, it
